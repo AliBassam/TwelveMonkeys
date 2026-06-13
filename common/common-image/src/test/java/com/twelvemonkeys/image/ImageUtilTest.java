@@ -531,4 +531,38 @@ public class ImageUtilTest {
         assertNotNull(image, "Image was null");
         assertInstanceOf(IndexColorModel.class, image.getColorModel());
     }
+
+    @Test
+    public void testCreateRotatedQuadrantPreservesOpaqueType() {
+        BufferedImage source = new BufferedImage(100, 50, BufferedImage.TYPE_INT_RGB);
+        assertFalse(source.getColorModel().hasAlpha(), "Source should be opaque");
+
+        for (int degrees : new int[]{90, 180, 270}) {
+            BufferedImage rotated = ImageUtil.createRotated(source, degrees);
+            assertFalse(rotated.getColorModel().hasAlpha(),
+                    "Rotating opaque image by " + degrees + "° should not add an alpha channel");
+        }
+    }
+
+    @Test
+    public void testCreateRotatedQuadrant90SwapsDimensions() {
+        BufferedImage source = new BufferedImage(100, 50, BufferedImage.TYPE_INT_RGB);
+
+        BufferedImage rotated90 = ImageUtil.createRotated(source, 90);
+        assertEquals(50, rotated90.getWidth(), "Width after 90° rotation should equal original height");
+        assertEquals(100, rotated90.getHeight(), "Height after 90° rotation should equal original width");
+
+        BufferedImage rotated180 = ImageUtil.createRotated(source, 180);
+        assertEquals(100, rotated180.getWidth(), "Width after 180° rotation should be unchanged");
+        assertEquals(50, rotated180.getHeight(), "Height after 180° rotation should be unchanged");
+    }
+
+    @Test
+    public void testCreateRotatedArbitraryAngleAllowsTransparency() {
+        BufferedImage source = new BufferedImage(100, 50, BufferedImage.TYPE_INT_RGB);
+        // A non-quadrant rotation leaves uncovered corner triangles, so transparency is expected.
+        BufferedImage rotated = ImageUtil.createRotated(source, 45);
+        assertTrue(rotated.getColorModel().hasAlpha(),
+                "Rotating opaque image by 45° should produce a transparent (ARGB) destination for corner fill");
+    }
 }
